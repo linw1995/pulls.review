@@ -1,3 +1,4 @@
+import type { LaunchSettings } from '@pulls.review/core/local-rpc'
 import { join } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
@@ -13,36 +14,41 @@ import { createRepoCacheDriver, repoCacheDir } from './storage'
  * and, through `createPluginFromDevframe`, a devframe hub. The SPA is the app's
  * `PR_LOCAL` build, copied next to this file by the package build.
  */
-export default defineDevframe({
-  id: LOCAL_DEVFRAME_ID,
-  name: 'pulls.review',
-  version: pkg.version,
-  packageName: pkg.name,
-  description: 'Review local git changes, grouped and summarized.',
-  homepage: 'https://pulls.review',
-  icon: 'ph:git-diff-duotone',
-  clientAssets: fileURLToPath(new URL('./client', import.meta.url)),
-  importMetaUrl: import.meta.url,
-  cli: { command: 'pulls.review', port: 7390 },
-  // No base path: devframe serves it at `/` standalone and at `/__pulls.review/` in a hub.
-  // The server holds no target - every page names its own, so the CLI's argument only picks
-  // which page opens.
-  async setup(ctx) {
-    const scope = ctx.scope(LOCAL_DEVFRAME_ID)
-    const functions = [
-      ...localRpcFunctions({
-        cwd: ctx.cwd,
-        driver: await createRepoCacheDriver(ctx.cwd),
-        env: process.env,
-      }),
-      ...agentRpcFunctions({
-        cwd: ctx.cwd,
-        patchDir: join(await repoCacheDir(ctx.cwd), 'agent'),
-        // The browser subscribes after the call that started the run returns: replay what it missed.
-        channel: scope.rpc.streaming.create(LOCAL_AGENT_CHANNEL, { replayWindow: 4096 }),
-      }),
-    ]
-    for (const fn of functions)
-      scope.rpc.register(fn)
-  },
-})
+export function createReviewDevframe(launchSettings: LaunchSettings = {}) {
+  return defineDevframe({
+    id: LOCAL_DEVFRAME_ID,
+    name: 'pulls.review',
+    version: pkg.version,
+    packageName: pkg.name,
+    description: 'Review local git changes, grouped and summarized.',
+    homepage: 'https://pulls.review',
+    icon: 'ph:git-diff-duotone',
+    clientAssets: fileURLToPath(new URL('./client', import.meta.url)),
+    importMetaUrl: import.meta.url,
+    cli: { command: 'pulls.review', port: 7390 },
+    // No base path: devframe serves it at `/` standalone and at `/__pulls.review/` in a hub.
+    // The server holds no target - every page names its own, so the CLI's argument only picks
+    // which page opens.
+    async setup(ctx) {
+      const scope = ctx.scope(LOCAL_DEVFRAME_ID)
+      const functions = [
+        ...localRpcFunctions({
+          cwd: ctx.cwd,
+          driver: await createRepoCacheDriver(ctx.cwd),
+          env: process.env,
+          launchSettings,
+        }),
+        ...agentRpcFunctions({
+          cwd: ctx.cwd,
+          patchDir: join(await repoCacheDir(ctx.cwd), 'agent'),
+          // The browser subscribes after the call that started the run returns: replay what it missed.
+          channel: scope.rpc.streaming.create(LOCAL_AGENT_CHANNEL, { replayWindow: 4096 }),
+        }),
+      ]
+      for (const fn of functions)
+        scope.rpc.register(fn)
+    },
+  })
+}
+
+export default createReviewDevframe()

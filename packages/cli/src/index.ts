@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { createDevServer } from 'devframe/adapters/dev'
 import { H3 } from 'h3'
-import devframe from './devframe'
+import { createReviewDevframe } from './devframe'
+import { parseLaunchSettings } from './launch-settings'
 import { browserPath, pageFor, sharedAnalysisQuery } from './page'
 
 const HELP = `Usage: pulls.review [target] [options]
@@ -26,12 +27,15 @@ Target (GitHub):
   Uses the GitHub token from GITHUB_TOKEN, else from \`gh auth token\`.
 
 AI analysis uses a key from Settings, or a coding agent installed here (Claude
-Code, OpenCode, Pi) when "Local agent" is the provider in Settings.
+Code, OpenCode, Pi, Codex) when "Local agent" is the provider in Settings.
 
 Options:
   --worktree      open the uncommitted changes against HEAD
   --from <login>  with a GitHub pull request, load the AI analysis <login> shared
                   on it (the site's ?from=<login>), its latest version every time
+  --diff-layout <layout>  start with a split or unified diff
+  --local-agent <name>   use claude, opencode, pi or codex for AI analysis
+  --agent-model <id>     model for --local-agent (default: the agent's choice)
   --port <port>   port to listen on
   --no-open       do not open the browser
   -h, --help
@@ -60,6 +64,9 @@ async function main() {
     options: {
       'worktree': { type: 'boolean' },
       'from': { type: 'string' },
+      'diff-layout': { type: 'string' },
+      'local-agent': { type: 'string' },
+      'agent-model': { type: 'string' },
       'port': { type: 'string' },
       'no-open': { type: 'boolean' },
       'help': { type: 'boolean', short: 'h' },
@@ -70,8 +77,9 @@ async function main() {
     process.stdout.write(HELP)
     return
   }
+  const launchSettings = parseLaunchSettings(flags)
   const page = browserPath(await pageFor(process.cwd(), positionals[0], !!flags.worktree)) + sharedAnalysisQuery(positionals[0], flags.from)
-  await createDevServer(devframe, {
+  await createDevServer(createReviewDevframe(launchSettings), {
     app: createAppWithRefRoutes(),
     port: flags.port ? Number(flags.port) : undefined,
     openBrowser: flags['no-open'] ? false : page,

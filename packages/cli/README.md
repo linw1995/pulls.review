@@ -13,6 +13,14 @@ npx pulls.review owner/repo#1  # a GitHub pull request (or a github.com PR, comp
 npx pulls.review owner/repo#1 --from octocat  # the same, loading the latest AI analysis octocat shared on it
 ```
 
+To start with a specific diff layout, local agent and model:
+
+```sh
+npx pulls.review --worktree --diff-layout unified --local-agent claude --agent-model sonnet
+```
+
+Use `split` or `unified` for the layout. `--local-agent` selects both the provider and the agent (`claude`, `opencode`, `pi` or `codex`). Pass a model ID or alias accepted by that agent, or omit `--agent-model` to let the agent choose. These flags apply only to this server run, without replacing saved browser preferences.
+
 Run it inside a git repository. It serves on `localhost` through [devframe](https://github.com/devframes/devframe) and opens the page for the argument; any other branch, range or commit can be picked from `/`. The tab is trusted with a one-time code printed in the terminal. Reviewed marks and AI results are cached in `.git/pulls-review`.
 
 AI analysis can run through a coding agent already installed and signed in on the machine - [Claude Code](https://docs.anthropic.com/en/docs/claude-code), [OpenCode](https://opencode.ai), [Pi](https://github.com/earendil-works/pi), or [Codex](https://developers.openai.com/codex/cli) - instead of an API key: pick **Local agent** as the provider in Settings. The agent reads the patch and, for a local diff, the repository, with read-only tools; follow-up chat continues in its session.

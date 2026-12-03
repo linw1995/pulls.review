@@ -27,6 +27,7 @@ export const LOCAL_RPC = {
   storageSetItem: 'storage-set-item',
   storageRemoveItem: 'storage-remove-item',
   storageGetKeys: 'storage-get-keys',
+  launchSettings: 'launch-settings',
   githubToken: 'github-token',
   /** Analysis and chat through a local agent CLI (`plans/11-local-agents.md`). */
   agentList: 'agent-list',
@@ -37,6 +38,12 @@ export const LOCAL_RPC = {
 
 /** The streaming channel `agent-analyze` and `agent-chat` write to; devframe namespaces it too. */
 export const LOCAL_AGENT_CHANNEL = 'agent'
+
+export const LaunchSettingsSchema = v.object({
+  diffLayout: v.optional(v.picklist(['split', 'unified'])),
+  localAgent: v.optional(v.object({ name: v.picklist(LOCAL_AGENT_NAMES), model: v.string() })),
+})
+export type LaunchSettings = v.InferOutput<typeof LaunchSettingsSchema>
 
 export const LocalAgentInfoSchema = v.object({
   name: v.picklist(LOCAL_AGENT_NAMES),

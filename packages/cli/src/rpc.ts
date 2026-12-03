@@ -1,7 +1,8 @@
 import type { Env } from '@pulls.review/core/env'
+import type { LaunchSettings } from '@pulls.review/core/local-rpc'
 import type { Driver } from 'unstorage'
 import { createLocalSource, readRepoInfo } from '@pulls.review/core/local'
-import { LOCAL_RPC } from '@pulls.review/core/local-rpc'
+import { LaunchSettingsSchema, LOCAL_RPC } from '@pulls.review/core/local-rpc'
 import { DiffsPayloadSchema } from '@pulls.review/core/types'
 import { defineRpcFunction } from 'devframe'
 import * as v from 'valibot'
@@ -12,6 +13,7 @@ export interface LocalRpcOptions {
   cwd: string
   /** Where the browser's cache lives (see `createRepoCacheDriver`). */
   driver: Driver
+  launchSettings?: LaunchSettings
   env: Env
 }
 
@@ -21,9 +23,10 @@ const target = v.object({ target: v.string() })
  * Every function the `PR_LOCAL` SPA calls. Only a client devframe has trusted
  * reaches them; inputs are still validated, since they decide what `git` runs.
  */
-export function localRpcFunctions({ cwd, driver, env }: LocalRpcOptions) {
+export function localRpcFunctions({ cwd, driver, env, launchSettings = {} }: LocalRpcOptions) {
   const source = (text: string) => createLocalSource({ cwd, target: text })
   return [
+    defineRpcFunction({ name: LOCAL_RPC.launchSettings, type: 'query', args: [], returns: LaunchSettingsSchema, handler: () => launchSettings }),
     defineRpcFunction({ name: LOCAL_RPC.repoInfo, type: 'query', handler: () => readRepoInfo(cwd) }),
     defineRpcFunction({ name: LOCAL_RPC.sourceKey, type: 'query', args: [target], returns: v.string(), handler: ({ target }) => source(target).key() }),
     defineRpcFunction({ name: LOCAL_RPC.sourceFetch, type: 'query', args: [target], returns: DiffsPayloadSchema, handler: ({ target }) => source(target).fetch() }),

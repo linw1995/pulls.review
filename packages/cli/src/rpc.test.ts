@@ -26,7 +26,7 @@ beforeEach(() => {
   writeFileSync(join(repo, 'a.ts'), 'one\n')
   git('add', '.')
   git('commit', '-q', '-m', 'init')
-  writeFileSync(join(repo, 'a.ts'), 'two\n')
+  writeFileSync(join(repo, 'a.ts'), 'changed\n')
 })
 
 afterEach(() => {
@@ -35,14 +35,15 @@ afterEach(() => {
 
 describe('local RPC', () => {
   it('serves the diff and a browser-side cache that runs over the storage functions', async () => {
-    const functions = localRpcFunctions({ cwd: repo, driver: memoryDriver(), env: { GITHUB_TOKEN: 'from-env' } })
+    const functions = localRpcFunctions({ cwd: repo, driver: memoryDriver(), env: { GITHUB_TOKEN: 'from-env' }, launchSettings: { localAgent: { name: 'pi', model: 'vendor/model' } } })
+    expect(await call(functions, LOCAL_RPC.launchSettings)).toEqual({ localAgent: { name: 'pi', model: 'vendor/model' } })
 
     expect(await call(functions, LOCAL_RPC.repoInfo)).toMatchObject({ currentBranch: 'main', defaultBranch: { name: 'main', ref: 'main' }, branches: ['main'], commits: [{ subject: 'init' }] })
     expect(await call(functions, LOCAL_RPC.githubToken)).toBe('from-env')
     const diff = await call(functions, LOCAL_RPC.sourceFetch, { target: '' }) as { files: { path: string }[], head: { sha: string } }
     expect(diff.files.map(file => file.path)).toEqual(['a.ts'])
     expect(await call(functions, LOCAL_RPC.sourceFingerprint, { target: '' })).toBe(diff.head.sha)
-    expect(await call(functions, LOCAL_RPC.sourceLoadFile, { target: '', path: 'a.ts', sha: diff.head.sha })).toBe('two\n')
+    expect(await call(functions, LOCAL_RPC.sourceLoadFile, { target: '', path: 'a.ts', sha: diff.head.sha })).toBe('changed\n')
 
     // The browser's repositories over an unstorage driver made of these functions.
     const cache = createCacheRepositories(createStorage({

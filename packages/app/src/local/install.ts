@@ -1,12 +1,16 @@
 import type { App } from 'vue'
 import type { Router } from 'vue-router'
 import { createCacheRepositories } from '@pulls.review/core/cache'
+import { LaunchSettingsSchema, LOCAL_RPC } from '@pulls.review/core/local-rpc'
 import { createStorage } from 'unstorage'
+import * as v from 'valibot'
 import { createApp } from 'vue'
 import { browserLlmRunner } from '../analyze/browser-llm-runner'
 import { localAgentsKey } from '../analyze/local-agents'
 import { installAppContext, settingsCredentials } from '../app-context'
 import { i18n } from '../i18n'
+import { launchLayout } from '../state/layout'
+import { launchAgent } from '../state/settings'
 import { createAgentLlmRunner, createLocalAgents } from './agent-runner'
 import { connectLocal } from './connection'
 import { localRpcKey } from './local-rpc-key'
@@ -38,6 +42,9 @@ async function ensureTrusted(client: Awaited<ReturnType<typeof connectLocal>>['c
 export async function installLocal(app: App, router: Router): Promise<void> {
   const { client, rpc } = await connectLocal()
   await ensureTrusted(client)
+  const { diffLayout, localAgent } = v.parse(LaunchSettingsSchema, await rpc.call(LOCAL_RPC.launchSettings))
+  launchLayout.value = diffLayout
+  launchAgent.value = localAgent && { provider: 'local-agent', agent: localAgent.name, agentModel: localAgent.model }
 
   installAppContext(app, {
     cache: createCacheRepositories(createStorage({ driver: createRpcDriver(rpc) })),
